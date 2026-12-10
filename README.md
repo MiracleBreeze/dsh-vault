@@ -150,23 +150,6 @@ $DSH_HOME/local-library/
 
 图标一律用内联 SVG（`Icon` 组件 + path），不用字符顶替：字符的字形、宽度、基线和字体会随系统变化，无法与设计对齐，也无法参与主题着色。
 
-## 发布
-
-某些网络环境下 `github.com:443` 不可达，`git push` 会挂住直到超时。发布脚本因此全程只走 `api.github.com` 的 Git Data API：不需要 git 二进制、不需要凭据助手，也不要求这台机器能连上 github.com。
-
-```bash
-GITHUB_TOKEN=<token> node scripts/push-github.mjs \
-  --repo OWNER/NAME \
-  --dir . \
-  --message "描述这次改动"
-```
-
-token 依次取 `--token`、`GITHUB_TOKEN`、`GH_TOKEN`、`--token-file`，都没有则退回 `gh auth token`。
-
-脚本做的事：列出文件，逐个建 blob，组装 tree，建 commit（父提交取当前分支头），最后把分支 ref 指过去。空仓库先落一个文件建出分支，再覆盖成完整树。
-
-可选参数：`--branch`（默认 `main`）、`--force`（非快进时强制）、`--exclude`（额外排除的目录名，默认已含 `node_modules` `.git`）、`--dry-run`（只列将上传的文件）。
-
 ## 目录结构
 
 ```
@@ -180,7 +163,7 @@ lib/vision.js    图片描述（OpenAI 兼容）
 lib/sessions.js  会话与工作区文件收集
 assets/          插件图标
 cordis.patch.yml 插件挂载补丁
-scripts/         维护脚本
+scripts/         仓库维护脚本（发布用，见 --help）
 ```
 
 ## 限制与取舍
