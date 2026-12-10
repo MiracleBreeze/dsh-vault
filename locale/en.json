@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Vault",
+    "description": "A cross-session local library that keeps files intact, searches names and extracted text by keyword, and lets you pick a file, folder, or whole project from the composer."
+  }
+}

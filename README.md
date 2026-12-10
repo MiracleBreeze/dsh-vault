@@ -22,7 +22,7 @@ Fork 自 [gch3212/DSH-library](https://github.com/gch3212/DSH-library)，在其�
 
 ### 会话内选择器
 
-输入框左侧的「▤」按钮，像选文件一样从库里挑东西：
+输入框左侧有个资料库按钮，点开像选文件一样从库里挑东西：
 
 - 逐层进入文件夹，**同级文件夹与文件不混在一起显示**——先在文件夹层选，点进去才看到内容，父级路径一直保留在面包屑里。
 - 勾选文件夹 = 选中整个文件夹；勾选项目根 = 选中整个项目。
@@ -46,26 +46,19 @@ Fork 自 [gch3212/DSH-library](https://github.com/gch3212/DSH-library)，在其�
 
 ## 安装
 
-插件以 link 方式挂进 profile：
+这是一个 DSH bundle：`package.json` 声明 `dsh.bundle.patch`，`cordis.patch.yml` 把插件 insert 进 cordis 图。走官方安装流程即可，**不要手写 profile 的 `package.json` 或 `cordis.patch.yml`**——安装动作会自己完成依赖登记、bundle 选择和补丁合成。
 
-```json
-// <profile>/package.json
-{
-  "dependencies": { "dsh-vault": "link:/home/ubuntu/workspace/dsh-library-custom" },
-  "dsh": { "profile": { "bundles": ["...", "dsh-vault"] } }
-}
-```
+**在界面里装**：Plugins → Add plugin，选择本仓库目录。
 
-`dsh.profile.bundles` 里必须列出 `dsh-vault`，否则只有依赖没有加载。仓库内的 `cordis.patch.yml` 负责把插件 insert 进 cordis 图。
+**让 agent 装**：把本目录的绝对路径作为 `target` 交给 `plugin_manager` 的 `install_bundle`。
 
-改代码后生效方式：客户端与 CSS 同在一个文件里，用 `CSS_VER` 常量做缓存版本号。改完必须
+装完在 Plugins 列表里能看到「资料库」一行，图标、标题、描述来自 `package.json` 的 `icon` 与 `locale/*.json` 的 `meta`。新开会话即可使用，`library_*` 四个工具和系统提示词注入随之生效。
 
-1. 递增 `lib/client.js` 顶部的 `CSS_VER`；
-2. `node --check lib/client.js`；
-3. 用 `plugin_manager` 把插件 disable 再 enable；
-4. 确认 `/plugins/events` 返回的 `rev=` 哈希已变化。
+插件数据落在 `$DSH_HOME/local-library/`，与是否重装插件无关——卸载插件不会删库，重装后原样接着用。
 
-只重启而不 bump `CSS_VER`，浏览器会继续用旧包，表现为"改了没生效"。
+### 卸载
+
+Plugins 里移除 bundle 即可。库数据留在磁盘上；要彻底清掉，另行删除 `$DSH_HOME/local-library/`。
 
 ## 模型工具
 
@@ -135,6 +128,19 @@ vision:
 - 二级浮层（上传抽屉、对话框、toast、拖拽蒙层）用 `--dsw-alias-bg-overlay` / `bg-mask-*`。
 - 品牌标识是"标识"不是"操作"：中性底 + 正文色图标，不与侧栏选中色（`state-business-tertiary`）抢语义；主操作按钮才用 `button-primary-fill` 高对比实底。
 - 图标全部内联 SVG，`stroke-width: 1.7`、`round` 端点。刷新图标按同心圆几何绘制：圆心统一 `(12,12)`、半径 `9`、两段 135° 弧，缺口留给箭头，箭头严格 180° 中心对称。
+
+## 开发
+
+客户端与 CSS 同在一个文件里（`lib/client.js` 顶部的 `CSS_VER` 常量做缓存版本号）。改完必须：
+
+1. 递增 `CSS_VER`；
+2. `node --check lib/client.js`；
+3. 用 `plugin_manager` 把插件 disable 再 enable；
+4. 确认 `/plugins/events` 返回的 `rev=` 哈希已变化。
+
+只重启而不递增 `CSS_VER`，浏览器会继续用旧包，表现为"改了没生效"。
+
+图标一律用内联 SVG（`Icon` 组件 + path），不用字符顶替：字符的字形、宽度、基线和字体会随系统变化，无法与设计对齐，也无法参与主题着色。
 
 ## 发布
 
