@@ -48,7 +48,7 @@ Fork 自 [gch3212/DSH-library](https://github.com/gch3212/DSH-library)，在其�
 
 这是一个 DSH bundle：`package.json` 声明 `dsh.bundle.patch`，`cordis.patch.yml` 把插件 insert 进 cordis 图。走官方安装流程即可，**不要手写 profile 的 `package.json` 或 `cordis.patch.yml`**——安装动作会自己完成依赖登记、bundle 选择和补丁合成。
 
-**在界面里装**：Plugins → Add plugin，选择本仓库目录。
+**在界面里装**：打开 Plugins，点 Add plugin，选择本仓库目录。
 
 **让 agent 装**：把本目录的绝对路径作为 `target` 交给 `plugin_manager` 的 `install_bundle`。
 
@@ -153,7 +153,7 @@ GITHUB_TOKEN=$(cat ~/.ghtok) node scripts/push-github.mjs \
   --message "描述这次改动"
 ```
 
-脚本做的事：列出文件 → 逐个建 blob → 组装 tree → 建 commit（父提交取当前分支头）→ 把分支 ref 指过去。空仓库先落一个文件建出分支，再覆盖成完整树。
+脚本做的事：列出文件，逐个建 blob，组装 tree，建 commit（父提交取当前分支头），最后把分支 ref 指过去。空仓库先落一个文件建出分支，再覆盖成完整树。
 
 可选参数：`--branch`（默认 `main`）、`--force`（非快进时强制）、`--exclude`（额外排除的目录名，默认已含 `node_modules` `.git`）。Token 也可用 `--token` 传。
 
