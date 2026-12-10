@@ -7,16 +7,16 @@
  * 因此不需要 git 二进制、不需要 credential helper，也不需要能连 github.com。
  *
  * 用法：
- *   GITHUB_TOKEN=$(cat ~/.ghtok) node scripts/push-github.mjs \
- *     --repo MiracleBreeze/dsh-vault --dir . --message "改了什么"
+ *   GITHUB_TOKEN=<token> node scripts/push-github.mjs \
+ *     --repo OWNER/NAME --dir . --message "改了什么"
  *
  * 增量：先取远端当前树的 path→sha，内容未变的文件直接复用远端 blob sha，
  * 不重复上传（本机流量敏感时这点很重要）。
  */
 import { readFile, readdir, stat } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { join, relative, resolve } from 'node:path'
-import { homedir } from 'node:os'
 
 const API = 'https://api.github.com'
 const DEFAULT_EXCLUDE_DIRS = new Set(['node_modules', '.git', '.dsh', '.cache', 'dist', 'build'])
@@ -53,8 +53,8 @@ function usage() {
   --dir PATH          要发布的目录，默认当前目录
   --branch NAME       分支，默认 main
   --message TEXT      提交信息，默认按时间生成
-  --token TOKEN       GitHub token；也可用环境变量 GITHUB_TOKEN 或 --token-file
-  --token-file PATH   存放纯 token 的文件，默认 ~/.ghtok
+  --token TOKEN       GitHub token；也可用环境变量 GITHUB_TOKEN / GH_TOKEN
+  --token-file PATH   从文件读取 token（一行纯文本）
   --exclude NAME      额外排除的目录名，可重复
   --force             非快进时强制移动分支
   --dry-run           只列出将要上传的文件`)
@@ -62,11 +62,21 @@ function usage() {
 
 async function resolveToken(args) {
   if (args.token) return args.token.trim()
-  if (process.env.GITHUB_TOKEN) return process.env.GITHUB_TOKEN.trim()
-  const file = args.tokenFile || join(homedir(), '.ghtok')
-  const text = (await readFile(file, 'utf8')).trim()
-  if (!text) throw new Error(`${file} 是空的`)
-  return text
+  for (const key of ['GITHUB_TOKEN', 'GH_TOKEN']) {
+    const value = process.env[key]
+    if (value && value.trim()) return value.trim()
+  }
+  if (args.tokenFile) {
+    const text = (await readFile(args.tokenFile, 'utf8')).trim()
+    if (!text) throw new Error(`${args.tokenFile} 是空的`)
+    return text
+  }
+  try {
+    return execFileSync('gh', ['auth', 'token'], { encoding: 'utf8' }).trim()
+  } catch {
+    // 没装 gh 或未登录，落到下面的报错
+  }
+  throw new Error('没有 token：设置环境变量 GITHUB_TOKEN，或传 --token / --token-file')
 }
 
 function makeClient(token) {

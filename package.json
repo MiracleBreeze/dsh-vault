@@ -2,7 +2,7 @@
   "name": "dsh-vault",
   "version": "1.0.0",
   "description": "DSH Vault · 定制本地资料库：原始文件完整保留、文件夹树、会话内选择器（文件/文件夹/整个项目）、zip 自动解压、手机端适配。Fork from gch3212/DSH-library.",
-  "author": "custom for YG",
+  "author": "dsh-vault contributors",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

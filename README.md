@@ -131,31 +131,30 @@ vision:
 
 ## 开发
 
-客户端与 CSS 同在一个文件里（`lib/client.js` 顶部的 `CSS_VER` 常量做缓存版本号）。改完必须：
+前置：Node ≥ 20。非 zip 的压缩包（7z / rar / tar / gz / bz2 / xz）交给系统 7z——启动时探测 `7z`、`7za`、`7zr`，一个都没有则这类包解不开，zip 不受影响（走内置 fflate）。
 
-1. 递增 `CSS_VER`；
-2. `node --check lib/client.js`；
-3. 用 `plugin_manager` 把插件 disable 再 enable；
-4. 确认 `/plugins/events` 返回的 `rev=` 哈希已变化。
+客户端与 CSS 同在一个文件（`lib/client.js`），顶部的 `CSS_VER` 是浏览器缓存版本号。改完 UI 就得递增它，否则浏览器继续用旧包，表现是"改了没生效"。改完先 `node --check lib/client.js` 过一遍语法。
 
-只重启而不递增 `CSS_VER`，浏览器会继续用旧包，表现为"改了没生效"。
+生效边界：DSH 安装新 bundle 可以走 HMR，但替换一个已安装的包要重启，才会加载新的 JS 模块代次。别把 HMR 当成包更新已生效的证据。
 
 图标一律用内联 SVG（`Icon` 组件 + path），不用字符顶替：字符的字形、宽度、基线和字体会随系统变化，无法与设计对齐，也无法参与主题着色。
 
 ## 发布
 
-`github.com:443` 在部分机器上不通，`git push` 会挂住，所以仓库维护走 `api.github.com` 的 Git Data API：
+某些网络环境下 `github.com:443` 不可达，`git push` 会挂住直到超时。发布脚本因此全程只走 `api.github.com` 的 Git Data API：不需要 git 二进制、不需要凭据助手，也不要求这台机器能连上 github.com。
 
 ```bash
-GITHUB_TOKEN=$(cat ~/.ghtok) node scripts/push-github.mjs \
-  --repo MiracleBreeze/dsh-vault \
+GITHUB_TOKEN=<token> node scripts/push-github.mjs \
+  --repo OWNER/NAME \
   --dir . \
   --message "描述这次改动"
 ```
 
+token 依次取 `--token`、`GITHUB_TOKEN`、`GH_TOKEN`、`--token-file`，都没有则退回 `gh auth token`。
+
 脚本做的事：列出文件，逐个建 blob，组装 tree，建 commit（父提交取当前分支头），最后把分支 ref 指过去。空仓库先落一个文件建出分支，再覆盖成完整树。
 
-可选参数：`--branch`（默认 `main`）、`--force`（非快进时强制）、`--exclude`（额外排除的目录名，默认已含 `node_modules` `.git`）。Token 也可用 `--token` 传。
+可选参数：`--branch`（默认 `main`）、`--force`（非快进时强制）、`--exclude`（额外排除的目录名，默认已含 `node_modules` `.git`）、`--dry-run`（只列将上传的文件）。
 
 ## 目录结构
 
