@@ -54,7 +54,7 @@ Fork 自 [gch3212/DSH-library](https://github.com/gch3212/DSH-library)，在其�
 
 装完在 Plugins 列表里能看到「资料库」一行，图标、标题、描述来自 `package.json` 的 `icon` 与 `locale/*.json` 的 `meta`。新开会话即可使用，`library_*` 四个工具和系统提示词注入随之生效。
 
-插件数据落在 `$DSH_HOME/local-library/`，与是否重装插件无关——卸载插件不会删库，重装后原样接着用。
+插件数据落在 `$DSH_HOME/local-library/`（未设该变量时是 `~/.dsh/local-library/`），与是否重装插件无关——卸载插件不会删库，重装后原样接着用。
 
 ### 卸载
 
@@ -92,10 +92,13 @@ reindex  config  bundle
 
 ```
 $DSH_HOME/local-library/
-  index.json        条目元数据（tmp + rename 原子写）
-  files/<id><ext>   原始文件，一个字节不动
-  text/<id>.txt     抽取出来的可检索文本
+  index.json          条目元数据（tmp + rename 原子写）
+  files/<id><ext>     原始文件，一个字节不动
+  text/<id>.txt       抽取出来的可检索文本
+  open/<id>/<原名>    硬链接到 files/，供 DSH 文档面板按原文件名打开
 ```
+
+`DSH_HOME` 未设置时回退到 `~/.dsh`（Windows 上是用户目录下的 `.dsh`）。`open/` 是派生数据，删掉会按需重建，不影响任何条目。
 
 所有写操作走同一条串行队列，避免并发上传/删除把 `index.json` 写乱。
 
@@ -109,14 +112,22 @@ $DSH_HOME/local-library/
 
 ### 图片描述（可选）
 
-走 OpenAI 兼容的 `chat/completions`，端点、模型、key 全在插件配置里：
+走 OpenAI 兼容的 `chat/completions`。配置挂在 bundle row 上，也就是 `cordis.patch.yml` 里 insert 的那条记录的 `config.vision`，安装后没有 UI 开关：
 
 ```yaml
-vision:
-  endpoint: https://open.bigmodel.cn/api/paas/v4/chat/completions  # 默认
-  model: glm-4v-flash                                              # 默认，免费档
-  apiKey: ...
+- insert:
+    - id: dsh-vault
+      name: 'dsh-vault'
+      config:
+        vision:
+          enabled: true
+          apiKey: YOUR_KEY
+          # endpoint 与 model 有默认值，可省
 ```
+
+`enabled` 必须是 `true` **且** `apiKey` 非空才启用，只填 key 不会自动打开——两个条件缺一个就等于没配。
+
+其余字段：`endpoint`（默认智谱 `open.bigmodel.cn` 的 `chat/completions`）、`model`（默认 `glm-4v-flash`，免费档）、`timeoutMs`（默认 45s）、`prompt`（默认内置中文描述提示词）。
 
 不配就不启用：图片照常上传和下载，只是搜不到图里的文字。单图超过 4MB 直接跳过，不拖慢入库。
 
