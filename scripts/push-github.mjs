@@ -175,8 +175,6 @@ async function main() {
     usage()
     throw new Error('必须给 --repo OWNER/NAME')
   }
-  const token = await resolveToken(args)
-  const api = makeClient(token)
   const root = resolve(args.dir)
   const exclude = new Set(args.exclude)
   const message = args.message || `发布 ${new Date().toISOString()}`
@@ -190,6 +188,8 @@ async function main() {
     return
   }
 
+  // dry-run 不需要凭据，所以放到它之后才解析 token。
+  const api = makeClient(await resolveToken(args))
   await ensureRepo(api, args.repo, args.branch)
 
   let head = null
