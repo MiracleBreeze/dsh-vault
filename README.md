@@ -40,6 +40,19 @@ Fork 自 [gch3212/DSH-library](https://github.com/gch3212/DSH-library)，在其�
 - `matchMode` 可选 `loose`（默认）与 `strict`（要求命中率高，减少擦边结果）。
 - 正文缓存上限 48MB，检索时不必每条读盘，也不会把整库塞进内存。
 
+### 工作基底（重要文件不会忘）
+
+一个会话有了明确产出物（改某个 mod 的源码、按某份规范写东西），相关文件就是这个会话的**工作基底**：每一轮都会强制参考，不需要用户反复强调"记得看源码"。
+
+两种登记方式：
+
+- **自动**：模型 `library_read` 读过的文件自动进入基底。所以它必须先读、再动手。
+- **手动**：在输入框的 @资料 选择器里，每个文件右侧有个挂载按钮，点一下挂上（变为强调色），再点取消。侧栏面板不提供这个按钮——那里拿不到确切的会话身份。
+
+基底会渲染进每轮提示词，带上文件位置、备注和正文长度，并明确要求"改动前先取回当前内容，改完回头核对"。模型也可以用 `library_base` 工具显式登记（传 `files` 与 `topic`），或用 `action=clear` 清空。
+
+上限 12 个文件：再多就不是"基底"而是整个库了。
+
 ### 其它
 
 文件夹树、备注、最近访问、回收站（30 天）、防重复入库、工作区生成文件收集、系统提示词自动注入（新会话天然知道库的存在）。
@@ -68,6 +81,7 @@ Plugins 里移除 bundle 即可。库数据留在磁盘上；要彻底清掉，�
 | `library_search` | 按关键词检索文件名与正文 | `query` `strict` `kind` `tag` `limit` |
 | `library_read` | 读某条目的正文，支持长文分段 | `id` / `name` `offset` `maxChars` |
 | `library_save` | 把一段文本存回库里 | `name` `content` `folder` `remark` `tags` |
+| `library_base` | 登记本会话的工作基底（每轮强制参考） | `files` `topic` `action` |
 
 `library_save` 可以带 `folder`（如 `"论文/投稿"`，自动逐级建目录）和一句 `remark`。写回库里的结论，下次会话能直接检索到。
 
@@ -79,7 +93,7 @@ Plugins 里移除 bundle 即可。库数据留在磁盘上；要彻底清掉，�
 list  tree  item  file  preview  download  stats  recent  workfiles
 upload  upload-archive  upload-zip  extract  import-path  open-path
 folder  move  remark  touch  delete  trash  restore  purge  trash/empty
-reindex  config  bundle
+reindex  config  bundle  base  sessions
 ```
 
 要点：
